@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>连连看小游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            color: #ff6b6b;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .timer {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #4ecdc4;
+            display: flex;
+            align-items: center;
+        }
+
+        .timer-icon {
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+
+        .timer-value {
+            min-width: 60px;
+        }
+
+        .timer.warning {
+            color: #ff9f43;
+            animation: pulse 1s infinite;
+        }
+
+        .timer.danger {
+            color: #ff6b6b;
+            animation: pulse 0.5s infinite;
+        }
+
+        .score {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #6c5ce7;
+        }
+
+        .score-label {
+            font-size: 0.8em;
+            color: #666;
+            margin-right: 5px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #333;
+            border: 2px solid #ddd;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 12px;
+            margin: 0 auto;
+            max-width: 500px;
+            aspect-ratio: 3/2;
+        }
+
+        .tile {
+            background: #f8f9fa;
+            border: 3px solid #e9ecef;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tile:hover {
+            transform: scale(1.05);
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .tile.selected {
+            border-color: #ff6b6b;
+            background: #fff5f5;
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .tile.matched {
+            animation: fadeOut 0.5s ease forwards;
+            pointer-events: none;
+        }
+
+        .tile.error {
+            animation: shake 0.5s ease-in-out;
+            border-color: #ff6b6b;
+            background: #fff5f5;
+        }
+
+        .tile.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .game-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            z-index: 1000;
+            max-width: 90%;
+            width: 400px;
+            animation: slideIn 0.5s ease;
+        }
+
+        .game-message.hidden {
+            display: none;
+        }
+
+        .game-message h2 {
+            font-size: 2em;
+            margin-bottom: 20px;
+            color: #667eea;
+        }
+
+        .game-message p {
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            color: #666;
+        }
+
+        .game-message .btn {
+            margin: 0 10px;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .connection-line {
+            position: absolute;
+            background: #ff6b6b;
+            border-radius: 5px;
+            z-index: 100;
+            pointer-events: none;
+            animation: drawLine 0.5s ease;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes shake {
+            0%, 100% {
+                transform: translateX(0);
+            }
+            25% {
+                transform: translateX(-10px);
+            }
+            75% {
+                transform: translateX(10px);
+            }
+        }
+
+        @keyframes fadeOut {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.5;
+                transform: scale(1.2);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0);
+            }
+        }
+
+        @keyframes slideIn {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        @keyframes fadeIn {
+            0% {
+                opacity: 0;
+            }
+            100% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes drawLine {
+            0% {
+                width: 0;
+                height: 0;
+            }
+            100% {
+                width: var(--line-width);
+                height: var(--line-height);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .game-info {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .controls {
+                justify-content: center;
+            }
+
+            .game-board {
+                gap: 8px;
+                max-width: 100%;
+            }
+
+            .tile {
+                font-size: 1.5em;
+                border-radius: 8px;
+            }
+
+            .timer, .score {
+                font-size: 1.2em;
+            }
+
+            .btn {
+                padding: 8px 16px;
+                font-size: 0.9em;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .game-board {
+                gap: 6px;
+            }
+
+            .tile {
+                font-size: 1.2em;
+                border-radius: 6px;
+            }
+
+            .game-message {
+                padding: 30px;
+                width: 95%;
+            }
+
+            .game-message h2 {
+                font-size: 1.5em;
+            }
+
+            .game-message p {
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎮 小朋友连连看</h1>
+        
+        <div class="game-info">
+            <div class="timer" id="timer">
+                <span class="timer-icon">⏰</span>
+                <span class="timer-value" id="timer-value">60</span>
+            </div>
+            
+            <div class="score">
+                <span class="score-label">得分:</span>
+                <span id="score-value">0</span>
+            </div>
+            
+            <div class="controls">
+                <button class="btn btn-primary" id="restart-btn">重新开始</button>
+                <button class="btn btn-secondary" id="hint-btn">提示</button>
+            </div>
+        </div>
+        
+        <div class="game-board" id="game-board"></div>
+    </div>
+
+    <!-- 游戏结束消息 -->
+    <div class="overlay hidden" id="overlay"></div>
+    <div class="game-message hidden" id="game-message">
+        <h2 id="message-title">游戏结束</h2>
+        <p id="message-content">时间到！</p>
+        <div class="controls">
+            <button class="btn btn-primary" id="play-again-btn">再玩一次</button>
+            <button class="btn btn-secondary" id="close-btn">关闭</button>
+        </div>
+    </div>
+
+    <script>
+        // 游戏配置
+        const GAME_CONFIG = {
+            gridSize: { rows: 4, cols: 6 },
+            totalTiles: 4 * 6,
+            pairsRequired: (4 * 6) / 2,
+            timeLimit: 120, // 秒
+            emojis: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮'],
+            sounds: {
+                match: new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAD'),
+                error: new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAD'),
+                warning: new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAD')
+            }
+        };
+
+        // 游戏状态
+        let gameState = {
+            tiles: [],
+            selectedTiles: [],
+            matchedPairs: 0,
+            score: 0,
+            timeLeft: GAME_CONFIG.timeLimit,
+            gameInterval: null,
+            isGameOver: false
+        };
+
+        // DOM 元素
+        const gameBoard = document.getElementById('game-board');
+        const timer = document.getElementById('timer');
+        const timerValue = document.getElementById('timer-value');
+        const scoreValue = document.getElementById('score-value');
+        const restartBtn = document.getElementById('restart-btn');
+        const hintBtn = document.getElementById('hint-btn');
+        const gameMessage = document.getElementById('game-message');
+        const messageTitle = document.getElementById('message-title');
+        const messageContent = document.getElementById('message-content');
+        const playAgainBtn = document.getElementById('play-again-btn');
+        const closeBtn = document.getElementById('close-btn');
+        const overlay = document.getElementById('overlay');
+
+        // 初始化游戏
+        function initGame() {
+            // 重置游戏状态
+            gameState = {
+                tiles: [],
+                selectedTiles: [],
+                matchedPairs: 0,
+                score: 0,
+                timeLeft: GAME_CONFIG.timeLimit,
+                gameInterval: null,
+                isGameOver: false
+            };
+
+            // 清空游戏板
+            gameBoard.innerHTML = '';
+
+            // 生成游戏板
+            generateGameBoard();
+
+            // 更新UI
+            updateTimerDisplay();
+            updateScoreDisplay();
+
+            // 开始游戏
+            startGame();
+        }
+
+        // 生成游戏板
+        function generateGameBoard() {
+            // 随机选择emoji
+            const selectedEmojis = GAME_CONFIG.emojis
+                .sort(() => 0.5 - Math.random())
+                .slice(0, GAME_CONFIG.pairsRequired);
+
+            // 创建成对的emoji
+            let emojiPairs = [];
+            selectedEmojis.forEach(emoji => {
+                emojiPairs.push(emoji, emoji);
+            });
+
+            // 随机打乱
+            emojiPairs = emojiPairs.sort(() => 0.5 - Math.random());
+
+            // 创建 tiles
+            for (let i = 0; i < GAME_CONFIG.totalTiles; i++) {
+                const tile = document.createElement('div');
+                tile.classList.add('tile');
+                tile.dataset.index = i;
+                tile.dataset.emoji = emojiPairs[i];
+                tile.textContent = emojiPairs[i];
+                tile.addEventListener('click', () => selectTile(tile));
+                gameBoard.appendChild(tile);
+                gameState.tiles.push(tile);
+            }
+        }
+
+        // 开始游戏
+        function startGame() {
+            // 清除之前的定时器
+            if (gameState.gameInterval) {
+                clearInterval(gameState.gameInterval);
+            }
+
+            // 开始倒计时
+            gameState.gameInterval = setInterval(() => {
+                gameState.timeLeft--;
+                updateTimerDisplay();
+
+                // 时间警告
+                if (gameState.timeLeft <= 10) {
+                    timer.classList.add('warning');
+                    if (gameState.timeLeft <= 5) {
+                        timer.classList.remove('warning');
+                        timer.classList.add('danger');
+                        // 播放警告音
+                        playSound('warning');
+                    }
+                }
+
+                // 游戏结束
+                if (gameState.timeLeft <= 0) {
+                    endGame(false);
+                }
+            }, 1000);
+        }
+
+        // 更新计时器显示
+        function updateTimerDisplay() {
+            timerValue.textContent = gameState.timeLeft;
+        }
+
+        // 更新分数显示
+        function updateScoreDisplay() {
+            scoreValue.textContent = gameState.score;
+        }
+
+        // 选择tile
+        function selectTile(tile) {
+            // 如果游戏结束或tile已经匹配，不处理
+            if (gameState.isGameOver || tile.classList.contains('matched')) {
+                return;
+            }
+
+            // 如果已经选择了两个tile，不处理
+            if (gameState.selectedTiles.length >= 2) {
+                return;
+            }
+
+            // 切换选中状态
+            tile.classList.add('selected');
+            gameState.selectedTiles.push(tile);
+
+            // 如果选择了两个tile，检查是否匹配
+            if (gameState.selectedTiles.length === 2) {
+                const [tile1, tile2] = gameState.selectedTiles;
+                
+                if (tile1.dataset.emoji === tile2.dataset.emoji) {
+                    // 匹配成功
+                    setTimeout(() => {
+                        handleMatch(tile1, tile2);
+                    }, 500);
+                } else {
+                    // 匹配失败
+                    setTimeout(() => {
+                        handleMismatch(tile1, tile2);
+                    }, 500);
+                }
+            }
+        }
+
+        // 处理匹配成功
+        function handleMatch(tile1, tile2) {
+            // 播放匹配音效
+            playSound('match');
+
+            // 绘制连接线
+            drawConnectionLine(tile1, tile2);
+
+            // 标记为匹配
+            tile1.classList.add('matched');
+            tile2.classList.add('matched');
+
+            // 清除选中状态
+            gameState.selectedTiles = [];
+
+            // 更新游戏状态
+            gameState.matchedPairs++;
+            gameState.score += 10;
+            updateScoreDisplay();
+
+            // 检查游戏是否胜利
+            if (gameState.matchedPairs === GAME_CONFIG.pairsRequired) {
+                endGame(true);
+            }
+        }
+
+        // 处理匹配失败
+        function handleMismatch(tile1, tile2) {
+            // 播放错误音效
+            playSound('error');
+
+            // 错误反馈
+            tile1.classList.add('error');
+            tile2.classList.add('error');
+
+            // 清除选中状态
+            setTimeout(() => {
+                tile1.classList.remove('selected', 'error');
+                tile2.classList.remove('selected', 'error');
+                gameState.selectedTiles = [];
+            }, 500);
+        }
+
+        // 绘制连接线
+        function drawConnectionLine(tile1, tile2) {
+            const rect1 = tile1.getBoundingClientRect();
+            const rect2 = tile2.getBoundingClientRect();
+            const boardRect = gameBoard.getBoundingClientRect();
+
+            const x1 = rect1.left + rect1.width / 2 - boardRect.left;
+            const y1 = rect1.top + rect1.height / 2 - boardRect.top;
+            const x2 = rect2.left + rect2.width / 2 - boardRect.left;
+            const y2 = rect2.top + rect2.height / 2 - boardRect.top;
+
+            const line = document.createElement('div');
+            line.classList.add('connection-line');
+
+            const width = Math.abs(x2 - x1);
+            const height = Math.abs(y2 - y1);
+            const left = Math.min(x1, x2);
+            const top = Math.min(y1, y2);
+
+            line.style.position = 'absolute';
+            line.style.left = left + 'px';
+            line.style.top = top + 'px';
+            line.style.backgroundColor = '#ff6b6b';
+            line.style.borderRadius = '5px';
+            line.style.zIndex = '100';
+            line.style.setProperty('--line-width', width + 'px');
+            line.style.setProperty('--line-height', height + 'px');
+
+            gameBoard.appendChild(line);
+
+            // 移除连接线
+            setTimeout(() => {
+                line.remove();
+            }, 500);
+        }
+
+        // 播放音效
+        function playSound(type) {
+            try {
+                const sound = GAME_CONFIG.sounds[type];
+                if (sound) {
+                    sound.currentTime = 0;
+                    sound.play().catch(e => console.log('音效播放失败:', e));
+                }
+            } catch (e) {
+                console.log('音效播放失败:', e);
+            }
+        }
+
+        // 结束游戏
+        function endGame(isVictory) {
+            // 清除定时器
+            clearInterval(gameState.gameInterval);
+            gameState.isGameOver = true;
+
+            // 显示游戏结束消息
+            if (isVictory) {
+                messageTitle.textContent = '🎉 恭喜胜利！';
+                messageContent.textContent = `你在 ${GAME_CONFIG.timeLimit - gameState.timeLeft} 秒内完成了游戏！\n得分: ${gameState.score}`;
+            } else {
+                messageTitle.textContent = '⏰ 游戏结束';
+                messageContent.textContent = `时间到！\n得分: ${gameState.score}\n匹配了 ${gameState.matchedPairs} 对`;
+            }
+
+            overlay.classList.remove('hidden');
+            gameMessage.classList.remove('hidden');
+        }
+
+        // 更新计时器显示
+        function updateTimerDisplay() {
+            timerValue.textContent = gameState.timeLeft;
+            
+            // 重置定时器样式
+            timer.classList.remove('warning', 'danger');
+            
+            // 添加警告样式
+            if (gameState.timeLeft <= 10) {
+                timer.classList.add('warning');
+                if (gameState.timeLeft <= 5) {
+                    timer.classList.remove('warning');
+                    timer.classList.add('danger');
+                }
+            }
+        }
+
+        // 更新分数显示
+        function updateScoreDisplay() {
+            scoreValue.textContent = gameState.score;
+        }
+
+        // 事件监听器
+        restartBtn.addEventListener('click', initGame);
+        playAgainBtn.addEventListener('click', () => {
+            overlay.classList.add('hidden');
+            gameMessage.classList.add('hidden');
+            initGame();
+        });
+        closeBtn.addEventListener('click', () => {
+            overlay.classList.add('hidden');
+            gameMessage.classList.add('hidden');
+        });
+
+        hintBtn.addEventListener('click', () => {
+            // 寻找匹配的对
+            for (let i = 0; i < gameState.tiles.length; i++) {
+                const tile1 = gameState.tiles[i];
+                if (tile1.classList.contains('matched')) continue;
+                
+                for (let j = i + 1; j < gameState.tiles.length; j++) {
+                    const tile2 = gameState.tiles[j];
+                    if (tile2.classList.contains('matched')) continue;
+                    
+                    if (tile1.dataset.emoji === tile2.dataset.emoji) {
+                        // 高亮提示
+                        tile1.classList.add('selected');
+                        tile2.classList.add('selected');
+                        
+                        setTimeout(() => {
+                            tile1.classList.remove('selected');
+                            tile2.classList.remove('selected');
+                        }, 1000);
+                        
+                        return;
+                    }
+                }
+            }
+        });
+
+        // 初始化游戏
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>

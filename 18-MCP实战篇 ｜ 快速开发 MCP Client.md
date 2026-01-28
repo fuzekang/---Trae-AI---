@@ -6,7 +6,7 @@
 
 在开始编码之前，我们需要一个大语言模型 (LLM) 的 API Key。这是因为 MCP Client 通常依赖 LLM 来理解用户意图并决定是否及如何使用 MCP Server 提供的工具。本文中，我们的 MCP Client 将使用阿里云的千问模型。
 
-请按照以下步骤获取你的 API Key：
+请按照以下步骤获取你的 API Key
 
 1.  访问[阿里云百炼大模型服务平台](https://bailian.console.aliyun.com/?spm=a2c4g.11186623.0.0.2fc948233ZRN85\&tab=api#/api/?type=model\&url=https%3A%2F%2Fhelp.aliyun.com%2Fdocument_detail%2F2712576.html)。
 2.  登录你的阿里云账户。如果还没有账户，需要先注册一个。

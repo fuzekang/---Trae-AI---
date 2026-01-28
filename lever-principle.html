@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>杠杆原理交互式演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        p.subtitle {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: flex;
+            gap: 30px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .left-panel {
+            flex: 1;
+            padding: 30px;
+            border-right: 1px solid #eee;
+        }
+
+        .right-panel {
+            flex: 1.5;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #f9f9f9;
+        }
+
+        .control-group {
+            margin-bottom: 30px;
+        }
+
+        .control-group h2 {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            color: #667eea;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+
+        .parameter-control {
+            margin-bottom: 20px;
+        }
+
+        .parameter-control label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .parameter-control input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+            margin-bottom: 10px;
+        }
+
+        .parameter-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .parameter-control input[type="range"]::-webkit-slider-thumb:hover {
+            background: #764ba2;
+            transform: scale(1.1);
+        }
+
+        .parameter-value {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #667eea;
+            text-align: right;
+        }
+
+        .formula-display {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .formula-display p {
+            margin: 5px 0;
+        }
+
+        .formula-display .formula {
+            font-family: 'Courier New', monospace;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .knowledge-points {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .knowledge-points h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .knowledge-points ul {
+            list-style-type: disc;
+            padding-left: 20px;
+        }
+
+        .knowledge-points li {
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .lever-container {
+            width: 100%;
+            height: 400px;
+            position: relative;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .lever-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .status-display {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .status-display h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .status-value {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .balance-status {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+
+        .balanced {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .unbalanced {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+
+            .left-panel,
+            .right-panel {
+                flex: none;
+                width: 100%;
+            }
+
+            .left-panel {
+                border-right: none;
+                border-bottom: 1px solid #eee;
+            }
+
+            .lever-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>杠杆原理交互式演示</h1>
+            <p class="subtitle">探索力矩平衡与杠杆转动的奥秘</p>
+        </header>
+
+        <div class="main-content">
+            <!-- 左侧参数控制区 -->
+            <div class="left-panel">
+                <div class="control-group">
+                    <h2>参数调节</h2>
+                    
+                    <div class="parameter-control">
+                        <label for="effort-force">动力大小 (N): <span class="parameter-value" id="effort-force-value">5</span></label>
+                        <input type="range" id="effort-force" min="1" max="20" value="5" step="0.5">
+                    </div>
+
+                    <div class="parameter-control">
+                        <label for="effort-distance">动力臂长度 (cm): <span class="parameter-value" id="effort-distance-value">20</span></label>
+                        <input type="range" id="effort-distance" min="5" max="30" value="20" step="1">
+                    </div>
+
+                    <div class="parameter-control">
+                        <label for="resistance-force">阻力大小 (N): <span class="parameter-value" id="resistance-force-value">5</span></label>
+                        <input type="range" id="resistance-force" min="1" max="20" value="5" step="0.5">
+                    </div>
+
+                    <div class="parameter-control">
+                        <label for="resistance-distance">阻力臂长度 (cm): <span class="parameter-value" id="resistance-distance-value">20</span></label>
+                        <input type="range" id="resistance-distance" min="5" max="30" value="20" step="1">
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h2>力矩计算</h2>
+                    <div class="formula-display">
+                        <p><strong>动力矩 = 动力 × 动力臂</strong></p>
+                        <p class="formula" id="effort-moment">5 N × 20 cm = 100 N·cm</p>
+                        <p><strong>阻力矩 = 阻力 × 阻力臂</strong></p>
+                        <p class="formula" id="resistance-moment">5 N × 20 cm = 100 N·cm</p>
+                        <p><strong>力矩差 = 动力矩 - 阻力矩</strong></p>
+                        <p class="formula" id="moment-difference">100 N·cm - 100 N·cm = 0 N·cm</p>
+                    </div>
+                </div>
+
+                <div class="knowledge-points">
+                    <h3>杠杆原理知识要点</h3>
+                    <ul>
+                        <li><strong>杠杆的五要素</strong>：支点、动力、阻力、动力臂、阻力臂</li>
+                        <li><strong>平衡条件</strong>：动力 × 动力臂 = 阻力 × 阻力臂</li>
+                        <li><strong>力矩</strong>：力与力臂的乘积，是使物体转动的原因</li>
+                        <li><strong>杠杆类型</strong>：省力杠杆、费力杠杆、等臂杠杆</li>
+                        <li><strong>应用实例</strong>：跷跷板、剪刀、钳子、天平</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 右侧杠杆动画区 -->
+            <div class="right-panel">
+                <h2>杠杆演示</h2>
+                <div class="lever-container">
+                    <canvas class="lever-canvas" id="lever-canvas" width="600" height="400"></canvas>
+                </div>
+                <div class="status-display">
+                    <h3>平衡状态</h3>
+                    <div class="status-value">
+                        <div class="balance-status balanced" id="balance-status">
+                            杠杆处于平衡状态
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const canvas = document.getElementById('lever-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 参数控制元素
+        const effortForceSlider = document.getElementById('effort-force');
+        const effortForceValue = document.getElementById('effort-force-value');
+        const effortDistanceSlider = document.getElementById('effort-distance');
+        const effortDistanceValue = document.getElementById('effort-distance-value');
+        const resistanceForceSlider = document.getElementById('resistance-force');
+        const resistanceForceValue = document.getElementById('resistance-force-value');
+        const resistanceDistanceSlider = document.getElementById('resistance-distance');
+        const resistanceDistanceValue = document.getElementById('resistance-distance-value');
+        
+        // 力矩显示元素
+        const effortMomentElement = document.getElementById('effort-moment');
+        const resistanceMomentElement = document.getElementById('resistance-moment');
+        const momentDifferenceElement = document.getElementById('moment-difference');
+        const balanceStatusElement = document.getElementById('balance-status');
+        
+        // 杠杆参数
+        let params = {
+            effortForce: 5,
+            effortDistance: 20,
+            resistanceForce: 5,
+            resistanceDistance: 20,
+            leverLength: 80, // 杠杆总长度 (cm)
+            leverThickness: 8, // 杠杆厚度 (px)
+            fulcrumHeight: 100, // 支点高度 (px)
+            rotationAngle: 0, // 杠杆旋转角度 (弧度)
+            animationSpeed: 0.02 // 动画速度
+        };
+        
+        // 计算力矩
+        function calculateMoments() {
+            const effortMoment = params.effortForce * params.effortDistance;
+            const resistanceMoment = params.resistanceForce * params.resistanceDistance;
+            const momentDifference = effortMoment - resistanceMoment;
+            
+            return {
+                effortMoment,
+                resistanceMoment,
+                momentDifference
+            };
+        }
+        
+        // 更新力矩显示
+        function updateMomentDisplay() {
+            const moments = calculateMoments();
+            
+            effortMomentElement.textContent = `${params.effortForce} N × ${params.effortDistance} cm = ${moments.effortMoment.toFixed(1)} N·cm`;
+            resistanceMomentElement.textContent = `${params.resistanceForce} N × ${params.resistanceDistance} cm = ${moments.resistanceMoment.toFixed(1)} N·cm`;
+            momentDifferenceElement.textContent = `${moments.effortMoment.toFixed(1)} N·cm - ${moments.resistanceMoment.toFixed(1)} N·cm = ${moments.momentDifference.toFixed(1)} N·cm`;
+            
+            // 更新平衡状态显示
+            if (Math.abs(moments.momentDifference) < 0.1) {
+                balanceStatusElement.textContent = '杠杆处于平衡状态';
+                balanceStatusElement.className = 'balance-status balanced';
+            } else {
+                const direction = moments.momentDifference > 0 ? '顺时针' : '逆时针';
+                balanceStatusElement.textContent = `杠杆将${direction}转动`;
+                balanceStatusElement.className = 'balance-status unbalanced';
+            }
+        }
+        
+        // 绘制杠杆系统
+        function drawLever() {
+            const canvasWidth = canvas.width;
+            const canvasHeight = canvas.height;
+            
+            // 清空画布
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+            
+            // 计算杠杆参数
+            const fulcrumX = canvasWidth / 2;
+            const fulcrumY = canvasHeight / 2;
+            const leverPixelLength = params.leverLength * 5; // 缩放比例
+            const leverHalfLength = leverPixelLength / 2;
+            
+            // 计算力的作用点位置
+            const effortX = fulcrumX - params.effortDistance * 5;
+            const resistanceX = fulcrumX + params.resistanceDistance * 5;
+            
+            // 绘制背景网格（辅助线）
+            ctx.strokeStyle = '#eee';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvasWidth; i += 20) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvasHeight);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvasHeight; i += 20) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvasWidth, i);
+                ctx.stroke();
+            }
+            
+            // 绘制支点
+            ctx.fillStyle = '#667eea';
+            ctx.beginPath();
+            ctx.arc(fulcrumX, fulcrumY, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // 绘制杠杆
+            ctx.save();
+            ctx.translate(fulcrumX, fulcrumY);
+            ctx.rotate(params.rotationAngle);
+            
+            // 杠杆主体
+            ctx.fillStyle = '#764ba2';
+            ctx.fillRect(-leverHalfLength, -params.leverThickness / 2, leverPixelLength, params.leverThickness);
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-leverHalfLength, -params.leverThickness / 2, leverPixelLength, params.leverThickness);
+            
+            // 动力作用点
+            ctx.fillStyle = '#ff6b6b';
+            ctx.beginPath();
+            ctx.arc(-params.effortDistance * 5, 0, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            // 阻力作用点
+            ctx.fillStyle = '#4ecdc4';
+            ctx.beginPath();
+            ctx.arc(params.resistanceDistance * 5, 0, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            ctx.restore();
+            
+            // 绘制力的箭头
+            const arrowLength = 30;
+            
+            // 动力箭头（向下）
+            ctx.strokeStyle = '#ff6b6b';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(effortX, fulcrumY - params.leverThickness / 2);
+            ctx.lineTo(effortX, fulcrumY - params.leverThickness / 2 - arrowLength);
+            ctx.stroke();
+            
+            // 动力箭头头部
+            ctx.fillStyle = '#ff6b6b';
+            ctx.beginPath();
+            ctx.moveTo(effortX, fulcrumY - params.leverThickness / 2 - arrowLength);
+            ctx.lineTo(effortX - 8, fulcrumY - params.leverThickness / 2 - arrowLength + 15);
+            ctx.lineTo(effortX + 8, fulcrumY - params.leverThickness / 2 - arrowLength + 15);
+            ctx.closePath();
+            ctx.fill();
+            
+            // 阻力箭头（向下）
+            ctx.strokeStyle = '#4ecdc4';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(resistanceX, fulcrumY - params.leverThickness / 2);
+            ctx.lineTo(resistanceX, fulcrumY - params.leverThickness / 2 - arrowLength);
+            ctx.stroke();
+            
+            // 阻力箭头头部
+            ctx.fillStyle = '#4ecdc4';
+            ctx.beginPath();
+            ctx.moveTo(resistanceX, fulcrumY - params.leverThickness / 2 - arrowLength);
+            ctx.lineTo(resistanceX - 8, fulcrumY - params.leverThickness / 2 - arrowLength + 15);
+            ctx.lineTo(resistanceX + 8, fulcrumY - params.leverThickness / 2 - arrowLength + 15);
+            ctx.closePath();
+            ctx.fill();
+            
+            // 绘制力的标签
+            ctx.fillStyle = '#333';
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(`动力: ${params.effortForce}N`, effortX, fulcrumY - params.leverThickness / 2 - arrowLength - 10);
+            ctx.fillText(`阻力: ${params.resistanceForce}N`, resistanceX, fulcrumY - params.leverThickness / 2 - arrowLength - 10);
+            
+            // 绘制力臂标签
+            ctx.fillText(`动力臂: ${params.effortDistance}cm`, fulcrumX - params.effortDistance * 2.5, fulcrumY + 30);
+            ctx.fillText(`阻力臂: ${params.resistanceDistance}cm`, fulcrumX + params.resistanceDistance * 2.5, fulcrumY + 30);
+        }
+        
+        // 更新杠杆旋转角度
+        function updateRotationAngle() {
+            const moments = calculateMoments();
+            
+            // 根据力矩差计算旋转方向和速度
+            if (Math.abs(moments.momentDifference) > 0.1) {
+                const direction = moments.momentDifference > 0 ? 1 : -1;
+                const speedFactor = Math.min(Math.abs(moments.momentDifference) / 50, 1);
+                params.rotationAngle += direction * params.animationSpeed * speedFactor;
+                
+                // 限制旋转角度范围
+                params.rotationAngle = Math.max(-Math.PI / 4, Math.min(Math.PI / 4, params.rotationAngle));
+            }
+        }
+        
+        // 动画循环
+        function animate() {
+            updateRotationAngle();
+            drawLever();
+            requestAnimationFrame(animate);
+        }
+        
+        // 初始化函数
+        function init() {
+            // 设置画布尺寸
+            const container = document.querySelector('.lever-container');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            
+            // 添加事件监听器
+            effortForceSlider.addEventListener('input', function() {
+                params.effortForce = parseFloat(this.value);
+                effortForceValue.textContent = params.effortForce;
+                updateMomentDisplay();
+            });
+            
+            effortDistanceSlider.addEventListener('input', function() {
+                params.effortDistance = parseFloat(this.value);
+                effortDistanceValue.textContent = params.effortDistance;
+                updateMomentDisplay();
+            });
+            
+            resistanceForceSlider.addEventListener('input', function() {
+                params.resistanceForce = parseFloat(this.value);
+                resistanceForceValue.textContent = params.resistanceForce;
+                updateMomentDisplay();
+            });
+            
+            resistanceDistanceSlider.addEventListener('input', function() {
+                params.resistanceDistance = parseFloat(this.value);
+                resistanceDistanceValue.textContent = params.resistanceDistance;
+                updateMomentDisplay();
+            });
+            
+            // 窗口大小变化时调整画布尺寸
+            window.addEventListener('resize', function() {
+                canvas.width = container.clientWidth;
+                canvas.height = container.clientHeight;
+                drawLever();
+            });
+            
+            // 初始化显示
+            updateMomentDisplay();
+            animate();
+        }
+        
+        // 页面加载完成后初始化
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
